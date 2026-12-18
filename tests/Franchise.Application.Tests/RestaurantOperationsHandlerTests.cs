@@ -25,7 +25,9 @@ public class RestaurantOperationsHandlerTests
         var restaurant = Restaurant.Import(RestaurantA, "A", "a", true, "free");
         restaurant.SetLocation(Republique);
         _restaurants.Setup(r => r.GetByIdAsync(RestaurantA, It.IsAny<CancellationToken>())).ReturnsAsync(restaurant);
-        _clock.Setup(c => c.UtcNow).Returns(DateTimeOffset.UtcNow);
+        // Heure fixe, dans les horaires par défaut (11h-23h, Europe/Paris) : avec
+        // l'heure réelle, ces tests échouaient le matin avant l'ouverture.
+        _clock.Setup(c => c.UtcNow).Returns(new DateTimeOffset(2026, 12, 16, 11, 0, 0, TimeSpan.Zero));
     }
 
     private static CurrentUser Manager(Guid restaurantId) => new("mgr", restaurantId, ["manager"]);
