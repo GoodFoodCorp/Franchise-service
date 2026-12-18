@@ -13,6 +13,7 @@ jobs:
   build:
     uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@v1
     with:
+      verify_deploy: true
       app_name: "franchise-service"
       test_image: "mcr.microsoft.com/dotnet/sdk:8.0"
       test_command: 'for p in tests/*/*.csproj; do dotnet test "$p" || exit 1; done'
