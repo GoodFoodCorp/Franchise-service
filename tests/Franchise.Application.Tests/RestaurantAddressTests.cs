@@ -20,7 +20,7 @@ public class RestaurantAddressTests
     private readonly Mock<IGeocoder> _geocoder = new();
     private readonly Mock<IClock> _clock = new();
 
-    public RestaurantAddressTests() => _clock.Setup(c => c.UtcNow).Returns(DateTimeOffset.UtcNow);
+    public RestaurantAddressTests() => _clock.Setup(c => c.UtcNow).Returns(new DateTimeOffset(2026, 12, 16, 11, 0, 0, TimeSpan.Zero)); // heure fixe, dans les horaires par défaut
 
     private CreateRestaurantHandler Create() => new(_restaurants.Object, _uow.Object, _geocoder.Object, _clock.Object);
 
