@@ -16,4 +16,9 @@ jobs:
       publish: false
       app_name: "franchise-service"
       test_image: "mcr.microsoft.com/dotnet/sdk:8.0"
-      test_command: 'for p in tests/*/*.csproj; do dotnet test "$p" || exit 1; done'
+      test_command: 'for p in tests/*/*.csproj; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory ./coverage -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover || exit 1; done'
+      lint_command: 'for p in $(find src tests -name "*.csproj"); do dotnet format $p --verify-no-changes || exit 1; done'
+      sonar: true
+      sonar_args: "-Dsonar.sources=src -Dsonar.tests=tests -Dsonar.cs.opencover.reportsPaths=coverage/**/coverage.opencover.xml"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
