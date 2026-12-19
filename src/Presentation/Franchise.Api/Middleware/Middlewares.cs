@@ -25,13 +25,13 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
             {
                 error = ex.Message,
                 request_id = context.Response.Headers["X-Request-ID"].ToString(),
-            });
+            }, context.RequestAborted);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Unhandled exception");
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            await context.Response.WriteAsJsonAsync(new { error = "Internal server error" });
+            await context.Response.WriteAsJsonAsync(new { error = "Internal server error" }, context.RequestAborted);
         }
     }
 }
