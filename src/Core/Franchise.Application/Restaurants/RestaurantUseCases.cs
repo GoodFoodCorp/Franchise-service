@@ -105,7 +105,8 @@ public sealed class CreateRestaurantHandler(IRestaurantRepository restaurants, I
             throw DomainException.Forbidden("Only head office can create a restaurant.");
         }
 
-        var slug = string.IsNullOrWhiteSpace(cmd.Slug) ? RestaurantEntity.GenerateSlug(cmd.Name) : cmd.Slug;
+        // Same normalisation as the entity applies, so the duplicate check sees the slug that will be stored.
+        var slug = string.IsNullOrWhiteSpace(cmd.Slug) ? RestaurantEntity.GenerateSlug(cmd.Name) : cmd.Slug.Trim().ToLowerInvariant();
         if (await restaurants.GetBySlugAsync(slug, ct) is not null)
         {
             throw DomainException.Conflict($"A restaurant with slug '{slug}' already exists.");
