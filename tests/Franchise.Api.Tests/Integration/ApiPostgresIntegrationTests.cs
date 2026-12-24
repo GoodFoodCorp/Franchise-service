@@ -198,6 +198,24 @@ public sealed class ApiPostgresIntegrationTests
     }
 
     [IntegrationFact]
+    public async Task Simultaneous_creations_of_the_same_slug_give_one_restaurant_and_conflicts_not_server_errors()
+    {
+        var (factory, schema, client) = await BootAsync();
+        await using var _ = schema;
+        await using var __ = factory;
+        var token = FranchiseApiFactory.Token("admin");
+        var body = new { name = "Good Food Lille", slug = "lille", address = "3 rue Faidherbe", city = "Lille", plan = "free" };
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8)
+            .Select(_ => client.SendAsync(Request(HttpMethod.Post, "/api/restaurants", token, body))));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.Created).Should().Be(1);
+        responses.Count(r => r.StatusCode == HttpStatusCode.Conflict).Should().Be(7);
+        await using var db = schema.NewContext();
+        (await db.Restaurants.CountAsync(r => r.Slug == "lille")).Should().Be(1);
+    }
+
+    [IntegrationFact]
     public async Task A_manager_updates_the_operations_of_their_own_restaurant_only()
     {
         var (factory, schema, client) = await BootAsync();

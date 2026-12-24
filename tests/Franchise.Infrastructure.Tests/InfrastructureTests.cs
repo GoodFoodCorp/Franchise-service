@@ -3,17 +3,20 @@ using System.Text;
 using FluentAssertions;
 using Franchise.Application.Common;
 using Franchise.Domain.Entities;
+using Franchise.Domain.Errors;
 using Franchise.Domain.Repositories;
 using Franchise.Domain.ValueObjects;
 using Franchise.Infrastructure.Bootstrap;
 using Franchise.Infrastructure.Geocoding;
 using Franchise.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Npgsql;
 
 namespace Franchise.Infrastructure.Tests;
 
@@ -167,6 +170,43 @@ public class InfrastructureTests
         (await repo.GetBySlugAsync("nope")).Should().BeNull();
         (await repo.GetByIdAsync(alpha.Id))!.Suppliers.Should().ContainSingle();
         (await repo.GetByIdAsync(Guid.NewGuid())).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_unique_violation_raised_by_the_database_becomes_a_conflict()
+    {
+        var options = new DbContextOptionsBuilder<FranchiseDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new FailingSaveInterceptor(PostgresErrorCodes.UniqueViolation))
+            .Options;
+        await using var db = new FranchiseDbContext(options);
+        await new RestaurantRepository(db).AddAsync(new Restaurant("A", "a", "1", "P"));
+
+        var save = () => new UnitOfWork(db).SaveChangesAsync();
+
+        (await save.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(DomainErrorCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Another_database_error_is_not_hidden_as_a_conflict()
+    {
+        var options = new DbContextOptionsBuilder<FranchiseDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new FailingSaveInterceptor(PostgresErrorCodes.ForeignKeyViolation))
+            .Options;
+        await using var db = new FranchiseDbContext(options);
+        await new RestaurantRepository(db).AddAsync(new Restaurant("A", "a", "1", "P"));
+
+        var save = () => new UnitOfWork(db).SaveChangesAsync();
+
+        await save.Should().ThrowAsync<DbUpdateException>();
+    }
+
+    private sealed class FailingSaveInterceptor(string sqlState) : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            throw new DbUpdateException("boom", new PostgresException("boom", "ERROR", "ERROR", sqlState));
     }
 
     [Fact]

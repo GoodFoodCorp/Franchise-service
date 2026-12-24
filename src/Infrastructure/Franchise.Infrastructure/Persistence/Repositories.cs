@@ -1,6 +1,8 @@
 using Franchise.Domain.Entities;
+using Franchise.Domain.Errors;
 using Franchise.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Franchise.Infrastructure.Persistence;
 
@@ -44,5 +46,16 @@ public sealed class SupplierRepository(FranchiseDbContext db) : ISupplierReposit
 
 public sealed class UnitOfWork(FranchiseDbContext db) : IUnitOfWork
 {
-    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+    public async Task SaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Two requests passed the application duplicate check together: the unique index decides.
+            throw DomainException.Conflict("This resource already exists (for example a restaurant with the same slug).");
+        }
+    }
 }
