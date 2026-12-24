@@ -1,0 +1,30 @@
+name: CI prod franchise-service
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@v1
+    with:
+      # Prod : image construite, tag publié dans envs/prod après approbation, rien n'est déployé.
+      # L'analyse Sonar de main est faite par sonar-main.yml.
+      environment: "prod"
+      app_name: "franchise-service"
+      test_image: "mcr.microsoft.com/dotnet/sdk:8.0"
+      test_command: 'for p in tests/*/*.csproj; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory ./coverage -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover || exit 1; done'
+      lint_command: 'for p in $(find src tests -name "*.csproj"); do dotnet format $p --verify-no-changes || exit 1; done'
+      integration_command: 'dotnet test tests/Franchise.Infrastructure.Tests --filter "Category=Integration" && dotnet test tests/Franchise.Api.Tests --filter "Category=Integration"'
+      sonar: false
+    secrets:
+      REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+      REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+      ORG_PIPELINE_TOKEN: ${{ secrets.ORG_PIPELINE_TOKEN }}
+      KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
