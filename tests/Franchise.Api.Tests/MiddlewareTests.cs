@@ -131,7 +131,9 @@ public class MiddlewareTests
             .ThrowsAsync(new OperationCanceledException(cts.Token)));
         cts.Cancel();
 
-        await service.StartAsync(cts.Token);
+        // .NET 10: StartAsync throws on an already-cancelled token (.NET 8 ignored it),
+        // so the service is started normally; the cancellation comes from the mediator call.
+        await service.StartAsync(default);
         await service.ExecuteTask!;
 
         service.ExecuteTask!.IsCompletedSuccessfully.Should().BeTrue();

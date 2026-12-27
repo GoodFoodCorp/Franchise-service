@@ -333,6 +333,17 @@ public class InfrastructureTests
     }
 
     [Fact]
+    public void The_database_connection_never_probes_gss_encryption()
+    {
+        using var provider = Build(("ConnectionStrings:FranchiseDb", "Host=x;Database=y"));
+        using var scope = provider.CreateScope();
+
+        var connectionString = scope.ServiceProvider.GetRequiredService<FranchiseDbContext>().Database.GetConnectionString();
+
+        new NpgsqlConnectionStringBuilder(connectionString).GssEncryptionMode.Should().Be(GssEncryptionMode.Disable);
+    }
+
+    [Fact]
     public void Default_wiring_uses_nominatim_and_photon()
     {
         using var provider = Build(("ConnectionStrings:FranchiseDb", "Host=x;Database=y"));
