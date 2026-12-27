@@ -1,13 +1,13 @@
 # Franchise Service
 
-Microservice **.NET 8** propriétaire des **restaurants (franchises)** et de leurs
+Microservice **.NET 10** propriétaire des **restaurants (franchises)** et de leurs
 **fournisseurs**. C'est lui qui définit le référentiel des restaurants : leur
 identifiant est le `tenant_id` porté par les JWT et référencé par les menus, les
 stocks, les commandes et les réservations.
 
 | | |
 |---|---|
-| **Langage / techno** | C# / .NET 8, MediatR (CQRS), EF Core, FluentValidation, Serilog, Swashbuckle |
+| **Langage / techno** | C# / .NET 10, MediatR (CQRS), EF Core, FluentValidation, Serilog, Swashbuckle |
 | **Base de données** | PostgreSQL (port hôte `5438`) |
 | **Port HTTP** | `8089` |
 | **Documentation API** | http://localhost:8089/docs |
