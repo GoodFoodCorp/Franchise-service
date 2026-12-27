@@ -6,6 +6,7 @@ using Franchise.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Franchise.Infrastructure;
 
@@ -16,7 +17,10 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("FranchiseDb")
             ?? throw new InvalidOperationException("ConnectionStrings__FranchiseDb is required.");
 
-        services.AddDbContext<FranchiseDbContext>(o => o.UseNpgsql(connectionString));
+        // Npgsql 10 probes libgssapi (Kerberos) on the first connection; only password authentication
+        // is used here and the Alpine image has no GSS library, so the probe only logs a loader error.
+        var npgsql = new NpgsqlConnectionStringBuilder(connectionString) { GssEncryptionMode = GssEncryptionMode.Disable };
+        services.AddDbContext<FranchiseDbContext>(o => o.UseNpgsql(npgsql.ConnectionString));
         services.AddScoped<IRestaurantRepository, RestaurantRepository>();
         services.AddScoped<ISupplierRepository, SupplierRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();

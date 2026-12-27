@@ -74,6 +74,20 @@ public sealed class ApiPostgresIntegrationTests
     }
 
     [IntegrationFact]
+    public async Task The_openapi_document_is_generated_for_every_route()
+    {
+        var (factory, schema, client) = await BootAsync();
+        await using var _ = schema;
+        await using var __ = factory;
+
+        var response = await client.GetAsync("/docs/v1/openapi.json");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var paths = (await JsonAsync(response)).GetProperty("paths").EnumerateObject().Select(p => p.Name).ToList();
+        paths.Should().Contain("/api/restaurants").And.Contain("/api/franchise/suppliers");
+    }
+
+    [IntegrationFact]
     public async Task The_public_listing_hides_inactive_restaurants_except_for_head_office()
     {
         var (factory, schema, client) = await BootAsync();
